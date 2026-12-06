@@ -116,6 +116,24 @@ pub fn leer() -> Value {
     json!({ "ahora": a, "claude": claude(a), "codex": codex(a) })
 }
 
+/// Escribe el archivo accesible solo por el usuario (carpeta 0700, archivo 0600 en Unix).
+fn escribir_privado(dir: &Path, ruta: &Path, datos: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        fs::set_permissions(dir, fs::Permissions::from_mode(0o700))?;
+        let mut f = fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(ruta)?;
+        return f.write_all(datos);
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = dir;
+        let mut f = fs::File::create(ruta)?;
+        f.write_all(datos)
+    }
+}
+
 /// Guarda en la caché los límites que Claude Code entrega por stdin a `statusLine`.
 /// Devuelve el texto corto para la línea de estado.
 pub fn guardar_statusline(entrada: &str) -> Option<String> {
@@ -129,7 +147,7 @@ pub fn guardar_statusline(entrada: &str) -> Option<String> {
         "modelo": d.pointer("/model/display_name"),
     });
     let tmp = dir.join("claude.json.tmp");
-    fs::write(&tmp, cache.to_string()).ok()?;
+    escribir_privado(dir, &tmp, cache.to_string().as_bytes()).ok()?;
     fs::rename(&tmp, &ruta).ok()?;
     d.pointer("/rate_limits/five_hour/used_percentage")
         .and_then(Value::as_f64)

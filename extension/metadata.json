@@ -1,0 +1,8 @@
+{
+  "uuid": "medidor-ia@overzero18",
+  "name": "Medidor de uso de IA",
+  "description": "Muestra el uso restante de Claude Code y Codex en la barra superior. Solo lectura, sin API.",
+  "shell-version": ["50"],
+  "url": "https://github.com/overzero18/medidor-ia",
+  "version": 1
+}

@@ -1,34 +1,70 @@
 # medidor-ia
 
-Muestra el uso restante de **Claude Code** y **Codex** (ventanas de 5 horas y 7 días) en la barra del sistema. Pequeño binario en Rust, **sin claves API**: solo lee datos locales.
+Muestra el uso restante de **Claude Code** y **Codex** (ventanas de 5 horas y semanal) en la barra superior de tu escritorio. Pequeño binario en Rust, **sin claves API, sin red y sin leer credenciales**.
+
+Consumo medido en Linux: unos 3 MB de RAM pico, menos de 10 ms de CPU por ejecución y unos 400 KB de binario. No deja procesos residentes.
+
+> Seguridad primero: lee [SECURITY.md](SECURITY.md) para saber exactamente qué lee, qué guarda y qué no hace.
 
 ## Cómo funciona
 
-- **Claude Code:** el subcomando `statusline` se configura como `statusLine` en los ajustes de Claude Code. Recibe los `rate_limits` que Claude Code le entrega y los guarda en una caché local (`~/.medidor-ia/claude.json`).
-- **Codex:** `leer` busca el último registro de límites en las sesiones locales de `~/.codex/sessions`. No lee credenciales.
-- `leer` imprime un JSON con ambos datos. Un indicador (extensión de GNOME, bandeja de Windows…) lo ejecuta cada pocos minutos y lo dibuja.
+- **Claude Code:** el subcomando `statusline` se configura como `statusLine` de Claude Code. Recibe sus límites y guarda solo los porcentajes en `~/.medidor-ia/claude.json` (permisos `600`).
+- **Codex:** `leer` busca los últimos límites en las sesiones locales de `~/.codex/sessions`. Solo extrae porcentajes y horas de reinicio.
+- Un indicador (extensión de GNOME o bandeja de Windows) ejecuta `leer` cada pocos minutos y lo dibuja.
 
-No hace ninguna petición de red ni lee archivos de credenciales.
+## Requisitos
 
-## Uso
+- [Rust](https://rustup.rs) (`cargo`).
+- Linux con **GNOME Shell 50** para la extensión. En otras versiones, edita `shell-version` en `extension/metadata.json` bajo tu responsabilidad.
+- Windows para la bandeja (opcional).
+
+## Instalación en Linux (GNOME)
 
 ```bash
-cargo build --release
+git clone https://github.com/overzero18/medidor-ia.git
+cd medidor-ia
+# Revisa el código y el script antes de ejecutarlo.
+./install.sh
+```
+
+El script compila el binario con `cargo build --release --locked`, lo copia a `~/.local/share/medidor-ia/` y copia la extensión de GNOME. No usa `sudo` y **no toca tus ajustes de Claude Code**. Al terminar:
+
+1. Cierra sesión y vuelve a entrar (en Wayland es necesario).
+2. Activa la extensión: `gnome-extensions enable medidor-ia@overzero18`.
+3. Añade esto a `~/.claude/settings.json` (cambia la ruta por la que te muestra el script):
+
+```json
+"statusLine": { "type": "command", "command": "/home/TU_USUARIO/.local/share/medidor-ia/medidor-ia statusline" }
+```
+
+Los datos de Claude aparecen cuando Claude Code ejecuta su primera línea de estado. Los de Codex, cuando existan sesiones de Codex.
+
+## Instalación en Windows (bandeja, en pruebas)
+
+```bash
+cargo build --release --locked --features bandeja
+```
+
+Ejecuta `target\release\medidor-ia-bandeja.exe`. Esta parte aún no está probada en un Windows real.
+
+## Desinstalar
+
+```bash
+./uninstall.sh
+```
+
+Borra el binario, la extensión y la caché. Quita a mano la entrada `statusLine` de `~/.claude/settings.json`.
+
+## Uso desde la terminal
+
+```bash
 ./target/release/medidor-ia leer          # JSON con el uso de Claude y Codex
 ./target/release/medidor-ia statusline    # para usar como statusLine de Claude Code
 ```
 
-Bandeja del sistema de Windows (opcional):
-
-```bash
-cargo build --release --features bandeja
-```
-
-Consumo medido en Linux: unos 3 MB de RAM pico, menos de 10 ms de CPU por ejecución y un binario de unos 400 KB. No deja procesos residentes.
-
 ## Estado
 
-Proyecto en desarrollo. Probado en Linux (GNOME); la bandeja de Windows está pendiente de pruebas. Las contribuciones son bienvenidas.
+En desarrollo. Probado en Linux (GNOME 50). Las contribuciones son bienvenidas.
 
 ## Licencia
 

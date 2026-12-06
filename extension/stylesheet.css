@@ -1,0 +1,7 @@
+.medidor-barra { height: 8px; border-radius: 4px; background-color: rgba(128,128,128,0.35); }
+.medidor-relleno { height: 8px; border-radius: 4px; }
+.medidor-ok { background-color: #4caf50; }
+.medidor-aviso { background-color: #f5a623; }
+.medidor-alto { background-color: #e5484d; }
+.medidor-titulo { font-weight: bold; }
+.medidor-sub { font-size: 90%; color: rgba(160,160,160,1); }
