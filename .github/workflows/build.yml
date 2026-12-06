@@ -1,0 +1,22 @@
+name: build
+on:
+  push:
+  pull_request:
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release --locked --features bandeja
+      - uses: actions/upload-artifact@v4
+        with:
+          name: medidor-ia-windows
+          path: |
+            target/release/medidor-ia.exe
+            target/release/medidor-ia-bandeja.exe

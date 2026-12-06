@@ -1,0 +1,27 @@
+[package]
+name = "medidor-ia"
+version = "0.1.0"
+edition = "2024"
+description = "Muestra en la barra el uso restante de Claude Code y Codex, solo con datos locales (sin API)"
+license = "MIT"
+
+[dependencies]
+serde_json = "1.0.156"
+tao = { version = "0.38.0", optional = true }
+tray-icon = { version = "0.28.0", optional = true, default-features = false }
+
+[features]
+# Bandeja del sistema de Windows: cargo build --release --features bandeja
+bandeja = ["dep:tao", "dep:tray-icon"]
+
+[[bin]]
+name = "medidor-ia-bandeja"
+path = "src/bandeja.rs"
+required-features = ["bandeja"]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
