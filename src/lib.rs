@@ -9,6 +9,15 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const COLA_CODEX: u64 = 3_000_000;
+/// Tope de lectura de la caché propia (en bytes); es un archivo de unos 200 bytes.
+const MAX_CACHE: u64 = 65_536;
+
+/// Lee como mucho `max` bytes de un archivo de texto, para no cargar archivos enormes en memoria.
+fn leer_acotado(p: &Path, max: u64) -> Option<String> {
+    let mut s = String::new();
+    fs::File::open(p).ok()?.take(max).read_to_string(&mut s).ok()?;
+    Some(s)
+}
 const SESIONES_CODEX: usize = 8;
 
 pub fn ahora() -> i64 {
@@ -39,7 +48,7 @@ fn campos(v: &Value, pct: &str, resets: &str) -> (Option<f64>, Option<i64>) {
 
 pub fn claude(ahora: i64) -> Value {
     let Some(ruta) = cache_claude() else { return Value::Null };
-    let Ok(txt) = fs::read_to_string(ruta) else { return Value::Null };
+    let Some(txt) = leer_acotado(&ruta, MAX_CACHE) else { return Value::Null };
     let Ok(d) = serde_json::from_str::<Value>(&txt) else { return Value::Null };
     let rl = d.get("rate_limits").cloned().unwrap_or(Value::Null);
     let (fp, fr) = campos(rl.get("five_hour").unwrap_or(&Value::Null), "used_percentage", "resets_at");
