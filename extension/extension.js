@@ -76,7 +76,7 @@ export default class MedidorIA extends Extension {
     }
 
     _fila(nombre, v) {
-        const caja = new St.BoxLayout({vertical: true, style: 'spacing: 2px; padding: 2px 0;'});
+        const caja = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, style: 'spacing: 2px; padding: 2px 0;'});
         const cab = new St.BoxLayout();
         cab.add_child(new St.Label({text: nombre, style_class: 'medidor-sub', x_expand: true}));
         cab.add_child(new St.Label({text: v ? `${Math.round(v.pct)}%` : 'sin datos'}));
@@ -95,7 +95,7 @@ export default class MedidorIA extends Extension {
 
     _bloque(titulo, d, extra) {
         const item = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
-        const caja = new St.BoxLayout({vertical: true, style: 'spacing: 4px;'});
+        const caja = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, style: 'spacing: 4px;'});
         caja.add_child(new St.Label({text: `${titulo}${extra ? ' · ' + extra : ''}`, style_class: 'medidor-titulo'}));
         if (!d) {
             caja.add_child(new St.Label({text: 'Sin datos todavía', style_class: 'medidor-sub'}));
