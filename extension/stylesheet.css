@@ -5,3 +5,6 @@
 .medidor-alto { background-color: #e5484d; }
 .medidor-titulo { font-weight: bold; }
 .medidor-sub { font-size: 90%; color: rgba(160,160,160,1); }
+.medidor-indicadores { spacing: 12px; }
+.medidor-indicador { spacing: 4px; }
+.medidor-icono-claude { color: #d97757; }

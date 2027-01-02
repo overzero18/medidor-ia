@@ -21,6 +21,8 @@ echo "Binario instalado en $DESTINO/medidor-ia"
 if command -v gnome-extensions >/dev/null; then
     install -d -m 755 "$EXT"
     install -m 644 extension/metadata.json extension/extension.js extension/stylesheet.css "$EXT/"
+    install -d -m 755 "$EXT/icons"
+    install -m 644 extension/icons/* "$EXT/icons/"
     echo "Extensión de GNOME copiada. Cierra sesión y vuelve a entrar, luego ejecuta:"
     echo "  gnome-extensions enable $UUID"
 fi
