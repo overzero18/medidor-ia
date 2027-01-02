@@ -27,9 +27,19 @@ function fmtHace(ts) {
 
 export default class MedidorIA extends Extension {
     enable() {
+        this._enabled = true;
+        this._pendingRead = null;
+        this._readTimeout = null;
         this._boton = new PanelMenu.Button(0.0, 'Medidor de uso de IA', false);
-        this._etiqueta = new St.Label({text: 'IA …', y_align: Clutter.ActorAlign.CENTER});
-        this._boton.add_child(this._etiqueta);
+        const indicadores = new St.BoxLayout({style_class: 'medidor-indicadores'});
+        const claude = this._indicador('claude', 'Claude Code');
+        const codex = this._indicador('codex', 'Codex');
+        this._claudePct = claude.etiqueta;
+        this._codexPct = codex.etiqueta;
+        indicadores.add_child(claude.caja);
+        indicadores.add_child(codex.caja);
+        this._boton.add_child(indicadores);
+        this._mostrarEstado('…');
 
         this._seccion = new PopupMenu.PopupMenuSection();
         this._boton.menu.addMenuItem(this._seccion);
@@ -47,14 +57,46 @@ export default class MedidorIA extends Extension {
     }
 
     disable() {
+        this._enabled = false;
         if (this._timer) { GLib.source_remove(this._timer); this._timer = null; }
+        if (this._readTimeout) { GLib.source_remove(this._readTimeout); this._readTimeout = null; }
+        const pending = this._pendingRead;
+        this._pendingRead = null;
+        if (pending) {
+            try { pending.force_exit(); } catch (_) { /* Already exited. */ }
+        }
         this._boton?.destroy();
         this._boton = null;
-        this._etiqueta = null;
+        this._claudePct = null;
+        this._codexPct = null;
         this._seccion = null;
     }
 
+    _indicador(proveedor, nombre) {
+        const caja = new St.BoxLayout({style_class: 'medidor-indicador'});
+        caja.add_child(new St.Icon({
+            gicon: new Gio.FileIcon({file: Gio.File.new_for_path(
+                GLib.build_filenamev([this.path, 'icons', `${proveedor}-symbolic.svg`])
+            )}),
+            icon_size: 16,
+            style_class: `system-status-icon medidor-icono-${proveedor}`,
+            accessible_name: nombre,
+            y_align: Clutter.ActorAlign.CENTER,
+        }));
+        const etiqueta = new St.Label({text: '…', y_align: Clutter.ActorAlign.CENTER});
+        caja.add_child(etiqueta);
+        return {caja, etiqueta};
+    }
+
+    _mostrarEstado(texto) {
+        this._claudePct?.set_text(texto);
+        this._codexPct?.set_text(texto);
+        if (this._boton)
+            this._boton.accessible_name = `Claude Code ${texto}; Codex ${texto}`;
+    }
+
     _actualizar() {
+        if (!this._enabled || this._pendingRead) return;
         const binario = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'share', 'medidor-ia', 'medidor-ia']);
         try {
             const proc = new Gio.Subprocess({
@@ -62,16 +104,37 @@ export default class MedidorIA extends Extension {
                 flags: Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE,
             });
             proc.init(null);
+            this._pendingRead = proc;
+            this._readTimeout = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 15, () => {
+                this._readTimeout = null;
+                if (this._pendingRead === proc) {
+                    try { proc.force_exit(); } catch (_) { /* Already exited. */ }
+                }
+                return GLib.SOURCE_REMOVE;
+            });
             proc.communicate_utf8_async(null, null, (p, res) => {
+                if (this._pendingRead !== p) return;
+                this._pendingRead = null;
+                if (this._readTimeout) {
+                    GLib.source_remove(this._readTimeout);
+                    this._readTimeout = null;
+                }
+                if (!this._enabled) return;
                 try {
                     const [, out] = p.communicate_utf8_finish(res);
+                    if (!p.get_successful()) throw new Error('Reader failed');
                     this._pintar(JSON.parse(out));
                 } catch (e) {
-                    if (this._etiqueta) this._etiqueta.set_text('IA ?');
+                    this._mostrarEstado('?');
                 }
             });
         } catch (e) {
-            if (this._etiqueta) this._etiqueta.set_text('IA ?');
+            if (this._readTimeout) { GLib.source_remove(this._readTimeout); this._readTimeout = null; }
+            if (this._pendingRead) {
+                try { this._pendingRead.force_exit(); } catch (_) { /* Already exited. */ }
+                this._pendingRead = null;
+            }
+            this._mostrarEstado('?');
         }
     }
 
@@ -109,9 +172,11 @@ export default class MedidorIA extends Extension {
     }
 
     _pintar(datos) {
-        if (!this._etiqueta) return;
+        if (!this._claudePct || !this._codexPct) return;
         const c = datos.claude, x = datos.codex;
-        this._etiqueta.set_text(`Claude ${fmtPct(c?.five)} · Codex ${fmtPct(x?.five)}`);
+        this._claudePct.set_text(fmtPct(c?.five));
+        this._codexPct.set_text(fmtPct(x?.five));
+        this._boton.accessible_name = `Claude Code ${fmtPct(c?.five)}; Codex ${fmtPct(x?.five)}`;
         this._seccion.removeAll();
         this._seccion.addMenuItem(this._bloque('Claude Code', c, null));
         this._seccion.addMenuItem(this._bloque('Codex', x, x?.plan));
