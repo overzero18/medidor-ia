@@ -147,12 +147,20 @@ fn escribir_privado(dir: &Path, ruta: &Path, datos: &[u8]) -> std::io::Result<()
 /// Devuelve el texto corto para la línea de estado.
 pub fn guardar_statusline(entrada: &str) -> Option<String> {
     let d: Value = serde_json::from_str(entrada).ok()?;
+    // Sin límites (p. ej. sesión recién abierta) se conserva el último dato guardado.
+    let limites = d.get("rate_limits")?;
+    let hay_datos = ["five_hour", "seven_day"]
+        .iter()
+        .any(|v| limites.pointer(&format!("/{v}/used_percentage")).and_then(Value::as_f64).is_some());
+    if !hay_datos {
+        return None;
+    }
     let ruta = cache_claude()?;
     let dir = ruta.parent()?;
     fs::create_dir_all(dir).ok()?;
     let cache = json!({
         "ts": ahora(),
-        "rate_limits": d.get("rate_limits"),
+        "rate_limits": limites,
         "modelo": d.pointer("/model/display_name"),
     });
     let tmp = dir.join("claude.json.tmp");

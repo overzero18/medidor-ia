@@ -15,7 +15,7 @@ Consumo medido en Linux: unos 3 MB de RAM pico, menos de 10 ms de CPU por ejecuc
 ## Requisitos
 
 - [Rust](https://rustup.rs) (`cargo`).
-- Linux con **GNOME Shell 50** para la extensión. En otras versiones, edita `shell-version` en `extension/metadata.json` bajo tu responsabilidad.
+- Linux con **GNOME Shell 50 o 51** para la extensión. En otras versiones, edita `shell-version` en `extension/metadata.json` bajo tu responsabilidad.
 - Windows para la bandeja (opcional).
 
 ## Instalación en Linux (GNOME)
@@ -64,7 +64,7 @@ Borra el binario, la extensión y la caché. Quita a mano la entrada `statusLine
 
 ## Estado
 
-En desarrollo. Probado en Linux (GNOME 50). Las contribuciones son bienvenidas.
+En desarrollo. Probado en Linux (GNOME 50 y 51). Las contribuciones son bienvenidas.
 
 ## Licencia
 
